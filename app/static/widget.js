@@ -5,7 +5,8 @@
   var s = document.currentScript;
   var clinicId = s.getAttribute("data-clinic");
   var backend = s.getAttribute("data-url");
-  if (!clinicId || !backend) { console.error("widget: missing data-clinic/data-url"); return; }
+  if (!backend) backend = window.location.origin;
+  if (!clinicId) { console.error("widget: missing data-clinic"); return; }
 
   var box = document.createElement("div");
   box.style.cssText = "position:fixed;bottom:20px;right:20px;z-index:99999;font-family:sans-serif";

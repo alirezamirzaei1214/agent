@@ -58,7 +58,7 @@ def demo_page(db: Session = Depends(get_db)):
     var s=document.createElement('script');
     s.src='/static/widget.js';
     s.setAttribute('data-clinic', d.clinic_id);
-    s.setAttribute('data-url', '');
+    s.setAttribute('data-url', window.location.origin);
     document.getElementById('w').appendChild(s);
   }});
 </script>
