@@ -16,6 +16,8 @@ def build_app() -> FastAPI:
                   description="Beauty clinic booking and front-desk platform")
     create_all()
     app.include_router(api_router, prefix="/api")
+    from app.api.demo import router as demo_router
+    app.include_router(demo_router)  # mounts /demo and /api/public/* (own paths)
     import os
     static_dir = os.path.join(os.path.dirname(__file__), "static")
     os.makedirs(static_dir, exist_ok=True)

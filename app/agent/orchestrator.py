@@ -78,7 +78,7 @@ def handle_message(db: Session, clinic_id: str, channel: str, thread_id: str,
     allowed_prices: set[str] = set()
 
     if llm.__class__.__name__ != "RuleBasedLLM":
-        reply, allowed_prices = _llm_reply(db, clinic_id, text, intent, state, tools, llm)
+        reply, allowed_prices = _llm_reply(db, clinic_id, conv, text, intent, state, tools, llm)
     else:
         reply, allowed_prices = _rule_based_reply(
             db, clinic_id, conv, intent, text, state, tools)
@@ -95,7 +95,7 @@ def handle_message(db: Session, clinic_id: str, channel: str, thread_id: str,
 
 # ---------------------------------------------------------------- LLM path
 
-def _llm_reply(db, clinic_id, text, intent, state, tools, llm):
+def _llm_reply(db, clinic_id, conv, text, intent, state, tools, llm):
     history = [{"role": "user", "content": text}]
     system = prompts.SYSTEM_PROMPT.format(
         clinic_name=_clinic_name(db, clinic_id), tool_names=", ".join(tools.names()))
@@ -105,7 +105,13 @@ def _llm_reply(db, clinic_id, text, intent, state, tools, llm):
     collected: set[str] = set()
     final_text = ""
     for _ in range(MAX_TOOL_ROUNDS):
-        resp = llm.chat(system, history, tools.schemas())
+        try:
+            resp = llm.chat(system, history, tools.schemas())
+        except Exception as e:
+            # LLM provider down/unauthorised: never crash the channel,
+            # fall back to the deterministic flow so the demo keeps working
+            logging.getLogger("agent").warning("LLM call failed (%s) — falling back to rule-based", e)
+            return _rule_based_reply(db, clinic_id, conv, intent, text, state, tools)
         if resp.text:
             final_text = resp.text
         if not resp.tool_calls:
